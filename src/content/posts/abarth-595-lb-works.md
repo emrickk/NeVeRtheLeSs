@@ -23,7 +23,7 @@ translationKey: 'abarth-595-lb-works'
 
 MINI GT 其实很便宜，这台换成美元也就不到 20 刀。但我觉得它有一个很好的平衡：漆面的感觉已经够好，又不是说特别精致、特别脆。拿在手里玩，摸来摸去，不会担心把它玩坏了。这是我觉得 MINI GT 好的地方，它自成一派。
 
-与此同时，它其实很像风火轮。但风火轮吧，要么造型很夸张，要么就是真的很糙。说实话，我觉得没什么大意思。
+与此同时，它其实很像风火轮。但风火轮吧，要么造型很夸张，要么就是真的很糙。说实话，题材和做工上，我可能还是更喜欢 MINI GT。
 
 <div class="img-grid">
 <img src="https://cdn.theneverless.com/2026/12/abarth-595-ty-top-front.webp" alt="从上方俯拍的 Abarth 595 模型车车头" loading="lazy" />

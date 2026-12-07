@@ -20,7 +20,7 @@ The retro race-car livery is just gorgeous. Italian hot hatch × LW widebody × 
 
 MINI GT is actually cheap; this one comes to under 20 dollars. But I think it strikes a really good balance: the paint already feels good enough, yet it isn't especially delicate or fragile. You can hold it, play with it, turn it over in your hands, and never worry about breaking it. That's what I like about MINI GT. It's in a class of its own.
 
-At the same time, it's a lot like Hot Wheels. But Hot Wheels, well, either the shapes are way over the top or the thing is just plain rough. Honestly, I don't find them all that interesting.
+At the same time, it's a lot like Hot Wheels. But Hot Wheels, well, either the shapes are way over the top or the thing is just plain rough. Honestly, I think I just prefer MINI GT, both for the cars they choose to make and for the build quality.
 
 <div class="img-grid">
 <img src="https://cdn.theneverless.com/2026/12/abarth-595-ty-top-front.webp" alt="The front of the Abarth 595 model from above" loading="lazy" />
