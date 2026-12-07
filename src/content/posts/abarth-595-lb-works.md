@@ -1,7 +1,7 @@
 ---
 title: 'MINI GT Abarth 595 LB'
 description: '意大利小钢炮 × LW 宽体 × TY'
-pubDate: '2026-12-06'
+pubDate: '2026-10-22'
 heroImage: '../../assets/hero/2026/12/abarth-595-ty-cover.jpg'
 category: 'Prodigal'
 lang: 'zh'
