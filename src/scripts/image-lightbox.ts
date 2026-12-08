@@ -36,8 +36,9 @@ export function mountImageLightbox() {
     if (dialog.open) dialog.close();
   };
 
+  // The full-size file: with a srcset, currentSrc is often a smaller copy.
   const sourceFor = (img: HTMLImageElement) =>
-    img.getAttribute('data-src') ?? (img.currentSrc || img.src);
+    img.getAttribute('data-src') ?? (img.src || img.currentSrc);
 
   const captionFor = (img: HTMLImageElement) =>
     img.nextElementSibling?.tagName === 'EM'

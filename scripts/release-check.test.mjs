@@ -11,6 +11,7 @@ import {
   checkDistDir,
   extractCdnUrls,
   verifyUrls,
+  recordedVariantUrls,
   extractInternalRefs,
   resolveInternalRef,
   resolveDiffBase,
@@ -252,6 +253,23 @@ test('extractCdnUrls finds unique CDN URLs across markup', () => {
     'https://cdn.theneverless.com/2020/02/a.webp',
     'https://cdn.theneverless.com/2023/03/b.webp?ssl=1',
   ])
+})
+
+test('recordedVariantUrls lists the recorded copies of the checked images only', () => {
+  const cdn = 'https://cdn.theneverless.com'
+  const map = {
+    [`${cdn}/2026/12/a.webp`]: [2000, 1333, [800, 1200]],
+    [`${cdn}/2026/12/b.webp`]: [1000, 750, [800]],
+    [`${cdn}/2026/12/c.webp`]: [2000, 1333],
+    [`${cdn}/2026/12/unused.webp`]: [2000, 1333, [800, 1200]],
+  }
+  const urls = [`${cdn}/2026/12/a.webp`, `${cdn}/2026/12/b.webp`, `${cdn}/2026/12/c.webp`, `${cdn}/2026/12/a.webp`, `${cdn}/x.jpg`]
+  assert.deepEqual(recordedVariantUrls(urls, map), [
+    `${cdn}/w800/2026/12/a.webp`,
+    `${cdn}/w1200/2026/12/a.webp`,
+    `${cdn}/w800/2026/12/b.webp`,
+  ])
+  assert.deepEqual(recordedVariantUrls(urls, {}), [])
 })
 
 test('verifyUrls reports non-200s and passes 200s', async (t) => {

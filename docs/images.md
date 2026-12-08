@@ -63,6 +63,56 @@ image that already has a width or height, or an inline style that sets one.
 A change to the map changes Astro's config digest, so the cached rendered
 Markdown is rebuilt automatically.
 
+### Smaller copies for phones
+
+Post images on the CDN are at most 2000 px wide. Wide ones also get smaller
+copies ("variants") at 800 and 1200 px, so phones and small screens
+download less; the build offers them through `srcset`. A width is made only
+when the original is at least 1.2 times wider (a 2000 px photo gets both, a
+1000 px one gets 800 only, a 900 px one gets none). Each copy is the same
+frame as the original, resized from the exact full-size WebP on the CDN
+(watermark and copyright EXIF included), WebP quality 80.
+
+A copy lives under a width prefix in front of the unchanged key:
+`2026/12/a.webp` has `w800/2026/12/a.webp` and `w1200/2026/12/a.webp`. The
+key scheme is in `scripts/images/variant-urls.mjs`, shared by the upload
+scripts and the build.
+
+The build side is `scripts/rehype/image-srcset.mjs`. `src` stays the
+full-size file, and the enlarged view always shows it. `sizes` is an upper
+bound on the width a photo is drawn at; above 600 px it is multiplied by
+1.25, so laptops and tablets only get a copy with clearly more pixels than
+they draw, while phones get the exact fit. A photo in a layout the plugin
+cannot bound (a post with its own `<style>`, author-sized images) keeps the
+full-size file. The layout numbers are constants that cite the CSS rules
+they come from: update them when that CSS changes.
+
+The record of which copies exist is the optional third element of an entry
+in `src/data/image-dimensions.json`: `"url": [2000, 1333, [800, 1200]]`. A
+width is recorded only after its copy answers on the CDN as `image/webp`
+with the expected size, so it travels with the same
+`--include src/data/image-dimensions.json` as the dimensions themselves.
+
+`npm run images` makes, uploads, verifies and records the copies of each new
+upload. If that step fails, the original is still uploaded and recorded; the
+run prints a `!` line with the command to finish it. For existing images:
+
+- `npm run images:variants` is a dry run: it downloads the originals that
+  lack a copy, encodes the missing ones and prints the sizes, without
+  credentials or writes (`-- --out-dir <dir>` also saves the encodes).
+- `npm run images:variants -- --upload` uploads the missing copies (never
+  replacing an object), verifies each on the CDN and records it. It skips
+  images already complete, so an interrupted run can be started again.
+- `npm run images:variants -- --verify` checks every recorded copy on the
+  CDN.
+
+All three take `-- --only <part of the URL>` (repeatable or comma
+separated) and `-- --limit <n>`. Release-check `--full` (check 10) also
+checks the recorded copies of every image on the site.
+
+To remove the copies: delete the `w800/` and `w1200/` prefixes from the
+bucket and remove the third elements from the map, then rebuild.
+
 ### Hero covers (`src/assets/hero/`)
 
 Hero covers live in the repo (not on R2) and feed three surfaces at once:

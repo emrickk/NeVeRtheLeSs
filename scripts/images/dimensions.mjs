@@ -24,6 +24,7 @@ import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { VARIANT_WIDTHS, variantWidthsFor } from './variant-urls.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..', '..');
@@ -150,7 +151,22 @@ export function contentImageUrls(text) {
 
 // ---------------------------------------------------------------- the map
 
-/** Problems with a dimensions map object (empty when valid). */
+/** Problems with the optional third element of an entry: the variant
+ *  widths verified live on the CDN (see variant-urls.mjs). */
+function variantProblems(widths, width) {
+  if (!Array.isArray(widths) || widths.length === 0) return 'variants are not a non-empty array';
+  const allowed = variantWidthsFor(width);
+  for (let i = 0; i < widths.length; i += 1) {
+    const w = widths[i];
+    if (!VARIANT_WIDTHS.includes(w)) return `variant width ${JSON.stringify(w)} is not one of ${VARIANT_WIDTHS.join(', ')}`;
+    if (i > 0 && w <= widths[i - 1]) return 'variant widths are not ascending without duplicates';
+    if (!allowed.includes(w)) return `variant width ${w} is not made for a ${width} px original`;
+  }
+  return null;
+}
+
+/** Problems with a dimensions map object (empty when valid). An entry is
+ *  [width, height] or [width, height, [variant widths]]. */
 export function mapProblems(map) {
   if (!map || typeof map !== 'object' || Array.isArray(map)) return ['not an object'];
   const problems = [];
@@ -158,10 +174,15 @@ export function mapProblems(map) {
     if (!url.startsWith(`${CDN_ORIGIN}/`)) problems.push(`${url}: not a ${CDN_ORIGIN} URL`);
     if (
       !Array.isArray(size) ||
-      size.length !== 2 ||
-      !size.every((n) => Number.isInteger(n) && n > 0 && n <= 65535)
+      (size.length !== 2 && size.length !== 3) ||
+      !size.slice(0, 2).every((n) => Number.isInteger(n) && n > 0 && n <= 65535)
     ) {
       problems.push(`${url}: size is not [width, height] in whole pixels`);
+      continue;
+    }
+    if (size.length === 3) {
+      const problem = variantProblems(size[2], size[0]);
+      if (problem) problems.push(`${url}: ${problem}`);
     }
   }
   return problems;
@@ -179,27 +200,64 @@ export function loadDimensions(path = DIMENSIONS_JSON) {
   return map;
 }
 
-/** Stable text form: sorted keys, one `"url": [w, h]` entry per line. */
+function formatEntry(size) {
+  const variants = size.length === 3 ? `, [${size[2].join(', ')}]` : '';
+  return `[${size[0]}, ${size[1]}${variants}]`;
+}
+
+/** Stable text form: sorted keys, one `"url": [w, h]` (or `[w, h, [800, 1200]]`)
+ *  entry per line. */
 export function formatDimensions(map) {
   const lines = Object.keys(map)
     .sort()
-    .map((url) => `  ${JSON.stringify(url)}: [${map[url][0]}, ${map[url][1]}]`);
+    .map((url) => `  ${JSON.stringify(url)}: ${formatEntry(map[url])}`);
   return lines.length ? `{\n${lines.join(',\n')}\n}\n` : '{}\n';
+}
+
+function writeMap(map, path) {
+  const problems = mapProblems(map);
+  if (problems.length) throw new Error(`refusing to save ${path}: ${problems[0]}`);
+  const tmp = `${path}.tmp-${process.pid}`;
+  writeFileSync(tmp, formatDimensions(map));
+  renameSync(tmp, path);
+  return map;
 }
 
 /**
  * Append entries to the map file (merge on save, temp file plus rename).
  * Existing entries are kept unless `entries` gives the same URL a new size,
- * which only happens when the CDN object itself was replaced.
+ * which only happens when the CDN object itself was replaced. A re-probe
+ * that repeats the recorded size without a variant list keeps the recorded
+ * variants; a changed size drops them, since they belong to the old object.
  */
 export function saveDimensions(entries, path = DIMENSIONS_JSON) {
-  const merged = { ...loadDimensions(path), ...entries };
-  const problems = mapProblems(merged);
-  if (problems.length) throw new Error(`refusing to save ${path}: ${problems[0]}`);
-  const tmp = `${path}.tmp-${process.pid}`;
-  writeFileSync(tmp, formatDimensions(merged));
-  renameSync(tmp, path);
-  return merged;
+  const existing = loadDimensions(path);
+  const merged = { ...existing };
+  for (const [url, size] of Object.entries(entries)) {
+    const old = existing[url];
+    const sameObject =
+      Array.isArray(size) &&
+      size.length === 2 &&
+      old?.length === 3 &&
+      old[0] === size[0] &&
+      old[1] === size[1];
+    merged[url] = sameObject ? [size[0], size[1], old[2]] : size;
+  }
+  return writeMap(merged, path);
+}
+
+/**
+ * Record the variant widths verified live on the CDN for one existing entry
+ * (temp file plus rename). `widths` replaces the recorded list; an empty
+ * list removes it. Throws when the URL has no entry.
+ */
+export function recordVariants(url, widths, path = DIMENSIONS_JSON) {
+  const map = loadDimensions(path);
+  const size = map[url];
+  if (!size) throw new Error(`${url} has no entry in ${path}`);
+  const sorted = [...new Set(widths)].sort((a, b) => a - b);
+  map[url] = sorted.length ? [size[0], size[1], sorted] : [size[0], size[1]];
+  return writeMap(map, path);
 }
 
 /** CDN image URLs referenced from the content directories. */

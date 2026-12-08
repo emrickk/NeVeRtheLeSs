@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -12,6 +12,7 @@ import {
   loadDimensions,
   mapProblems,
   probeDimensions,
+  recordVariants,
   saveDimensions,
 } from './dimensions.mjs';
 
@@ -181,4 +182,84 @@ test('formatDimensions output is valid JSON', () => {
   const map = { 'https://cdn.theneverless.com/a.webp': [1, 2] };
   assert.deepEqual(JSON.parse(formatDimensions(map)), map);
   assert.equal(formatDimensions({}), '{}\n');
+});
+
+const A = 'https://cdn.theneverless.com/a.webp';
+const B = 'https://cdn.theneverless.com/b.webp';
+
+test('mapProblems accepts recorded variant widths and rejects malformed ones', () => {
+  assert.deepEqual(mapProblems({ [A]: [2000, 1333, [800, 1200]] }), []);
+  assert.deepEqual(mapProblems({ [A]: [1000, 750, [800]] }), []);
+  assert.deepEqual(mapProblems({ [A]: [2000, 1333, [1200]] }), []);
+  const bad = (size) => mapProblems({ [A]: size });
+  assert.match(bad([2000, 1333, '800'])[0], /non-empty array/);
+  assert.match(bad([2000, 1333, []])[0], /non-empty array/);
+  assert.match(bad([2000, 1333, [1200, 800]])[0], /ascending/);
+  assert.match(bad([2000, 1333, [800, 800]])[0], /ascending/);
+  assert.match(bad([2000, 1333, [640]])[0], /not one of 800, 1200/);
+  assert.match(bad([2000, 1333, [800.5]])[0], /not one of/);
+  assert.match(bad([1000, 750, [800, 1200]])[0], /1200 is not made for a 1000 px original/);
+  assert.match(bad([900, 600, [800]])[0], /800 is not made for a 900 px original/);
+  assert.match(bad([2000, 1333, [800], 1])[0], /whole pixels/);
+  assert.match(bad([2000])[0], /whole pixels/);
+});
+
+test('formatDimensions prints the variant list and round-trips', () => {
+  const map = { [B]: [1000, 750, [800]], [A]: [2000, 1333, [800, 1200]], 'https://cdn.theneverless.com/c.webp': [5, 6] };
+  const text = formatDimensions(map);
+  assert.equal(
+    text,
+    '{\n  "https://cdn.theneverless.com/a.webp": [2000, 1333, [800, 1200]],\n' +
+      '  "https://cdn.theneverless.com/b.webp": [1000, 750, [800]],\n' +
+      '  "https://cdn.theneverless.com/c.webp": [5, 6]\n}\n'
+  );
+  assert.deepEqual(JSON.parse(text), map);
+  assert.equal(formatDimensions(JSON.parse(text)), text);
+});
+
+test('the committed map round-trips byte for byte', () => {
+  const raw = readFileSync(new URL('../../src/data/image-dimensions.json', import.meta.url), 'utf8');
+  assert.equal(formatDimensions(JSON.parse(raw)), raw);
+});
+
+test('saveDimensions keeps recorded variants for a same-size re-probe, drops them on a new size', () => {
+  const work = mkdtempSync(join(tmpdir(), 'dims-variants-'));
+  try {
+    const path = join(work, 'map.json');
+    saveDimensions({ [A]: [2000, 1333, [800, 1200]], [B]: [2000, 1333, [800, 1200]] }, path);
+    saveDimensions({ [A]: [2000, 1333] }, path);
+    assert.deepEqual(loadDimensions(path)[A], [2000, 1333, [800, 1200]]);
+    saveDimensions({ [B]: [2000, 1500] }, path);
+    assert.deepEqual(loadDimensions(path)[B], [2000, 1500]);
+    saveDimensions({ [A]: [2000, 1333, [800]] }, path);
+    assert.deepEqual(loadDimensions(path)[A], [2000, 1333, [800]]);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test('recordVariants sets the list for one entry and refuses unknown URLs', () => {
+  const work = mkdtempSync(join(tmpdir(), 'dims-record-'));
+  try {
+    const path = join(work, 'map.json');
+    saveDimensions({ [A]: [2000, 1333], [B]: [1000, 750] }, path);
+    recordVariants(A, [1200, 800, 800], path);
+    assert.equal(
+      readFileSync(path, 'utf8'),
+      '{\n  "https://cdn.theneverless.com/a.webp": [2000, 1333, [800, 1200]],\n' +
+        '  "https://cdn.theneverless.com/b.webp": [1000, 750]\n}\n'
+    );
+    assert.throws(() => recordVariants(B, [1200], path), /not made for a 1000 px original/);
+    assert.deepEqual(loadDimensions(path)[B], [1000, 750], 'a refused record leaves the file alone');
+    assert.throws(() => recordVariants('https://cdn.theneverless.com/none.webp', [800], path), /no entry/);
+    recordVariants(A, [], path);
+    assert.deepEqual(loadDimensions(path)[A], [2000, 1333]);
+    assert.deepEqual(
+      readdirSync(work).filter((f) => f.includes('.tmp-')),
+      [],
+      'no temp files left behind'
+    );
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
 });

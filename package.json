@@ -38,6 +38,7 @@
     "images": "node scripts/images/process.mjs",
     "images:migrate": "node scripts/images/migrate.mjs",
     "images:dimensions": "node scripts/images/dimensions.mjs",
+    "images:variants": "node scripts/images/variants.mjs",
     "library:car-variants": "node scripts/library/car-variants.mjs",
     "library:car-image": "node scripts/library/car-image.mjs",
     "library:poster-variants": "node scripts/library/poster-variants.mjs",

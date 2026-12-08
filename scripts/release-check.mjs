@@ -11,6 +11,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { buildSite, makeRunDir, removeRunDir } from './build-output.mjs'
 import { runContentCheck } from './content-check.mjs'
 import { checkPostPreview } from './preview-posts.mjs'
+import { loadDimensions } from './images/dimensions.mjs'
+import { variantUrl } from './images/variant-urls.mjs'
 
 export const FORBIDDEN_PATHS = [
   { name: 'env file', re: /^\.env(?!\.example$)/ },
@@ -314,6 +316,19 @@ export function resolveInternalRef(ref, dist) {
   return existsSync(abs + '.html')
 }
 
+// Smaller copies recorded in the dimensions map for the given image URLs.
+// The build serves recorded copies through srcset, so a missing one is a
+// broken photo on phones even when the full-size image is fine.
+export function recordedVariantUrls(urls, map) {
+  const out = new Set()
+  for (const url of urls) {
+    const size = map[url]
+    if (!Array.isArray(size) || size.length !== 3) continue
+    for (const width of size[2]) out.add(variantUrl(url, width))
+  }
+  return [...out]
+}
+
 async function checkCdnImages(root, ctx) {
   const dist = ctx.outDir
   if (!dist || !existsSync(dist)) return { status: 'FAIL', detail: 'build output missing (check 6 failed)' }
@@ -321,11 +336,18 @@ async function checkCdnImages(root, ctx) {
   for (const p of walkFiles(dist, ['.html', '.xml'])) {
     for (const u of extractCdnUrls(readFileSync(p, 'utf8'))) urls.add(u)
   }
-  const failures = await verifyUrls([...urls])
+  let map
+  try {
+    map = loadDimensions(join(root, 'src', 'data', 'image-dimensions.json'))
+  } catch (err) {
+    return { status: 'FAIL', detail: `image dimensions map unreadable: ${err.message}` }
+  }
+  const variants = recordedVariantUrls(urls, map).filter((u) => !urls.has(u))
+  const failures = await verifyUrls([...urls, ...variants])
   if (failures.length) {
     return { status: 'FAIL', detail: failures.slice(0, 20).map((f) => `${f.error} ${f.url}`).join('\n') }
   }
-  return { status: 'PASS', detail: `${urls.size} CDN URLs all return 200` }
+  return { status: 'PASS', detail: `${urls.size} CDN URLs and ${variants.length} recorded variants all return 200` }
 }
 
 function checkInternalLinks(root, ctx) {

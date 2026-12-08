@@ -59,3 +59,33 @@ export async function optimizeToWebp(
     .toBuffer({ resolveWithObject: true })
   return { buffer: data, width: info.width, height: info.height, bytes: data.length }
 }
+
+/**
+ * One smaller copy of a final full-size WebP (already resized and
+ * watermarked), for srcset. The daily upload and the backfill both pass the
+ * exact bytes that are on the CDN, so both give the same result.
+ *
+ * Same frame, no crop and no sharpening: a Lanczos resize to `width`, the
+ * ICC profile kept, the same copyright EXIF as the original. No .rotate():
+ * optimizeToWebp has already applied the orientation to the pixels, and an
+ * orientation tag in the input is carried over unchanged, so the copy
+ * displays exactly like the original. Orientations 5 to 8 (which swap the
+ * axes, so `width` would size the displayed height) and animated images are
+ * refused.
+ */
+export async function encodeVariant(masterWebpBuffer, width, { quality = WEBP_QUALITY } = {}) {
+  const meta = await sharp(masterWebpBuffer, { failOn: 'error' }).metadata()
+  if ((meta.pages ?? 1) > 1) {
+    throw new Error(`refusing to make a variant of an animated image (${meta.pages} frames)`)
+  }
+  if ((meta.orientation ?? 1) >= 5) {
+    throw new Error(`refusing to make a variant of an image with EXIF orientation ${meta.orientation} (axes swapped)`)
+  }
+  const { data, info } = await sharp(masterWebpBuffer, { failOn: 'error' })
+    .resize({ width, withoutEnlargement: true })
+    .keepIccProfile()
+    .withExif(EXIF_TAGS)
+    .webp({ quality })
+    .toBuffer({ resolveWithObject: true })
+  return { buffer: data, width: info.width, height: info.height, bytes: data.length }
+}

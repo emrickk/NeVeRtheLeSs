@@ -21,6 +21,8 @@ export async function objectExists(client, bucket, key) {
   }
 }
 
+const CACHE_CONTROL = 'public, max-age=31536000, immutable'
+
 export async function putObject(client, bucket, key, buffer, contentType) {
   await client.send(
     new PutObjectCommand({
@@ -28,9 +30,31 @@ export async function putObject(client, bucket, key, buffer, contentType) {
       Key: key,
       Body: buffer,
       ContentType: contentType,
-      CacheControl: 'public, max-age=31536000, immutable',
+      CacheControl: CACHE_CONTROL,
     }),
   )
+}
+
+// Conditional put that never replaces an object: R2 answers 412 when the key
+// already exists. Returns 'written', or 'exists' when the key was taken (the
+// caller decides whether the object there is acceptable). Other errors throw.
+export async function putObjectIfAbsent(client, bucket, key, buffer, contentType) {
+  try {
+    await client.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: buffer,
+        ContentType: contentType,
+        CacheControl: CACHE_CONTROL,
+        IfNoneMatch: '*',
+      }),
+    )
+    return 'written'
+  } catch (err) {
+    if (err?.$metadata?.httpStatusCode === 412 || err?.name === 'PreconditionFailed') return 'exists'
+    throw err
+  }
 }
 
 export async function deleteObject(client, bucket, key) {

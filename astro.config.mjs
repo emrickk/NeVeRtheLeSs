@@ -12,6 +12,7 @@ import { loadEnv } from 'vite';
 import rehypeImageDimensions from './scripts/rehype/image-dimensions.mjs';
 import rehypeImageGallery from './scripts/rehype/image-gallery.mjs';
 import rehypeImageLoading from './scripts/rehype/image-loading.mjs';
+import rehypeImageSrcset from './scripts/rehype/image-srcset.mjs';
 import rehypeProtectedContent from './scripts/rehype/protected-content.mjs';
 import { loadDimensions } from './scripts/images/dimensions.mjs';
 import postEditor from './scripts/post-editor/integration.mjs';
@@ -30,6 +31,9 @@ const postPassword =
 if (process.env.SHOW_DRAFTS === '1' && process.env.CI) {
   throw new Error('SHOW_DRAFTS=1 is for local review builds only; unset it for CI and deploy builds');
 }
+
+// Post image sizes and recorded smaller copies (src/data/image-dimensions.json).
+const imageDimensions = loadDimensions();
 
 const configuredSite = process.env.ASTRO_SITE_URL || config.site.url;
 const configuredBaseValue = process.env.ASTRO_SITE_BASE ?? config.site.base;
@@ -74,8 +78,11 @@ export default defineConfig({
         // (src/data/image-dimensions.json). Passing the map as an option also
         // puts it in Astro's config digest, so a map change clears the cached
         // rendered Markdown.
-        [rehypeImageDimensions, { dimensions: loadDimensions() }],
+        [rehypeImageDimensions, { dimensions: imageDimensions }],
         rehypeImageGallery,
+        // srcset and sizes for images whose smaller CDN copies are recorded in
+        // the same map. After the gallery plugin: it reads the gallery <ul>.
+        [rehypeImageSrcset, { dimensions: imageDimensions }],
         // First post image eager with high fetch priority, the rest lazy.
         rehypeImageLoading,
         // Keep last: encrypts the fully processed tree of protected posts.
