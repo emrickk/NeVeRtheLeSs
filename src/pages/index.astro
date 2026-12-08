@@ -58,6 +58,11 @@ const heroDateFormatterEn = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   timeZone: 'UTC',
 });
+// Hero list thumbnails (phones only): a fixed 3:2 crop of each post's cover,
+// served at 1x, 2x and 3x. Lazy so the display: none copy above the phone
+// breakpoint is never fetched. Keep in step with .hero-recent-thumb in home.css.
+const HERO_THUMB_WIDTH = 84;
+const HERO_THUMB_HEIGHT = 56;
 const getHeroDateParts = (date: Date) => ({
   zhParts: heroDateFormatter.formatToParts(date),
   enParts: heroDateFormatterEn.formatToParts(date),
@@ -160,33 +165,53 @@ const libraryShelf = [...shelfPick(groupTvSeasons(movies), 'movies', 6), ...shel
                 const text = resolveLangText(post.data, tmap);
 
                 return (
-                  <a href={withBase(`/posts/${post.id}/`)} class="hero-recent-item">
-                    <span class="hero-recent-main">
-                      <LangTitle
-                        tag="span"
-                        class="hero-recent-title"
-                        zh={text.titleZh}
-                        en={text.titleEn}
-                        orig={post.data.lang ?? 'zh'}
-                        fallback={post.data.title}
+                  <a
+                    href={withBase(`/posts/${post.id}/`)}
+                    class:list={['hero-recent-item', !post.data.heroImage && 'hero-recent-item--text']}
+                  >
+                    {post.data.heroImage && (
+                      <Image
+                        src={post.data.heroImage}
+                        alt=""
+                        class="hero-recent-thumb"
+                        width={HERO_THUMB_WIDTH}
+                        height={HERO_THUMB_HEIGHT}
+                        densities={[1, 2, 3]}
+                        fit="cover"
+                        format="webp"
+                        quality={80}
+                        loading="lazy"
+                        decoding="async"
                       />
-                      <span class="hero-recent-arrow" aria-hidden="true">
-                        ↗
+                    )}
+                    <span class="hero-recent-body">
+                      <span class="hero-recent-main">
+                        <LangTitle
+                          tag="span"
+                          class="hero-recent-title"
+                          zh={text.titleZh}
+                          en={text.titleEn}
+                          orig={post.data.lang ?? 'zh'}
+                          fallback={post.data.title}
+                        />
+                        <span class="hero-recent-arrow" aria-hidden="true">
+                          ↗
+                        </span>
                       </span>
-                    </span>
-                    <span class="hero-recent-date">
-                      <time datetime={post.data.pubDate.toISOString()}>
-                        <span class="lang lang-zh" lang="zh-CN" data-orig>
-                          {heroDate.zhParts.map((part) => (
-                            <span class={`hero-recent-date-${part.type}`}>{part.value}</span>
-                          ))}
-                        </span>
-                        <span class="lang lang-en" lang="en">
-                          {heroDate.enParts.map((part) => (
-                            <span class={`hero-recent-date-${part.type}`}>{part.value}</span>
-                          ))}
-                        </span>
-                      </time>
+                      <span class="hero-recent-date">
+                        <time datetime={post.data.pubDate.toISOString()}>
+                          <span class="lang lang-zh" lang="zh-CN" data-orig>
+                            {heroDate.zhParts.map((part) => (
+                              <span class={`hero-recent-date-${part.type}`}>{part.value}</span>
+                            ))}
+                          </span>
+                          <span class="lang lang-en" lang="en">
+                            {heroDate.enParts.map((part) => (
+                              <span class={`hero-recent-date-${part.type}`}>{part.value}</span>
+                            ))}
+                          </span>
+                        </time>
+                      </span>
                     </span>
                   </a>
                 );

@@ -15,6 +15,8 @@ import ScrollFocus from '../components/ScrollFocus.astro';
 import BaseLayout from './BaseLayout.astro';
 import { SITE_AUTHOR, SITE_TITLE } from '../consts';
 import { getUiText, langPair } from '../ui';
+import modelCars from '../data/library/model-cars.json';
+import { carGarageHref, carImage, normalizePostPath } from '../utils/model-cars';
 import { withBase } from '../utils/paths';
 import { serializeScriptJson } from '../utils/serialize-script-json';
 import {
@@ -72,6 +74,15 @@ const alternates: PageAlternates = {
 if (!hasSibling) delete alternates[otherLang];
 const olderText = olderPost ? resolveLangText(olderPost.data, tmap) : undefined;
 const newerText = newerPost ? resolveLangText(newerPost.data, tmap) : undefined;
+
+// Garage cars whose ownership post is this page: each gets a link back to its
+// card on the cars page, rendered outside the (possibly encrypted) body.
+const postPath = normalizePostPath(Astro.url.pathname);
+const ownedCars = modelCars.filter(
+  (car) => car.ownershipPost && normalizePostPath(car.ownershipPost) === postPath
+);
+// The thumbnail is 120px wide (96px on phones), so 2x screens take the 480 variant.
+const GARAGE_THUMB_SIZES = '120px';
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const pubDateISO = pubDate.toISOString();
@@ -191,6 +202,56 @@ const jsonLd = serializeScriptJson({
         {isProtected && <ProtectedGate />}
         <slot />
       </div>
+
+      {
+        ownedCars.length > 0 && (
+          <aside class="post-garage" aria-label={langPair({ zh: '车库', en: 'Garage' })}>
+            {ownedCars.map((car) => {
+              const image = carImage(car, GARAGE_THUMB_SIZES);
+              return (
+                <div class="post-garage-car">
+                  <a
+                    class="post-garage-thumb"
+                    href={carGarageHref(car.id)}
+                    style={`--car-photo-background: ${car.imageFrameColor || '#fff'}`}
+                    tabindex="-1"
+                    aria-hidden="true"
+                  >
+                    {image && (
+                      <img
+                        src={image.src}
+                        srcset={image.srcset}
+                        sizes={image.sizes}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        width={image.width}
+                        height={image.height}
+                      />
+                    )}
+                  </a>
+                  <div class="post-garage-text">
+                    <div class="post-garage-meta">
+                      <span>{car.brand}</span>
+                      <span class="dot">·</span>
+                      <span>{car.scale}</span>
+                    </div>
+                    <p class="post-garage-title">{car.title}</p>
+                    <a class="post-garage-link" href={carGarageHref(car.id)}>
+                      {/* One line, no whitespace: the word joiner keeps the arrow
+                          with the label and only the label takes the underline. */}
+                      <span class="post-garage-label"><LangText text={{ zh: '在车库里看这台车', en: 'See it in the garage' }} /></span>{'\u2060'}<span class="post-garage-arrow" aria-hidden="true">↗</span>
+                      <span class="sr-only">
+                        ({car.brand} {car.title})
+                      </span>
+                    </a>
+                  </div>
+                </div>
+              );
+            })}
+          </aside>
+        )
+      }
 
       {
         (olderPost || newerPost) && (

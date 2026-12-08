@@ -78,7 +78,12 @@ export default defineConfig({
         // (src/data/image-dimensions.json). Passing the map as an option also
         // puts it in Astro's config digest, so a map change clears the cached
         // rendered Markdown.
-        [rehypeImageDimensions, { dimensions: imageDimensions }],
+        [
+          rehypeImageDimensions,
+          // version: ignored by the plugin; bump when the plugin's output
+          // changes, so Astro's cached rendered Markdown is invalidated.
+          { dimensions: imageDimensions, version: 2 },
+        ],
         rehypeImageGallery,
         // srcset and sizes for images whose smaller CDN copies are recorded in
         // the same map. After the gallery plugin: it reads the gallery <ul>.

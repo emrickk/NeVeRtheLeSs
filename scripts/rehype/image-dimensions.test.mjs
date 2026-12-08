@@ -9,6 +9,7 @@ import { DIMENSIONS_JSON, loadDimensions, referencedImageUrls } from '../images/
 const A = 'https://cdn.theneverless.com/2026/07/a.webp';
 const B = 'https://cdn.theneverless.com/2026/07/b.webp';
 const MISSING = 'https://cdn.theneverless.com/2026/07/missing.webp';
+const CDN = 'https://cdn.theneverless.com';
 const dimensions = { [A]: [2000, 1333], [B]: [1500, 2000] };
 
 const el = (tagName, properties = {}, children = []) => ({
@@ -70,7 +71,7 @@ test('raw HTML img tags gain the attributes and keep everything else', () => {
   const warnings = run(root(block));
   assert.equal(
     block.value,
-    `<div class="img-grid">\n  <img width="2000" height="1333" src="${A}" alt="One" loading="lazy" />\n  <img width="1500" height="2000" src='${B}' alt="Two">\n</div>`
+    `<div class="img-grid">\n  <img width="2000" height="1333" src="${A}" alt="One" loading="lazy" />\n  <img width="1500" height="2000" style="--img-ratio: 0.75" src='${B}' alt="Two">\n</div>`
   );
   assert.deepEqual(warnings, []);
 });
@@ -92,6 +93,85 @@ test('raw HTML img tags with their own size, or a sizing style, are untouched', 
     auto.value,
     `<img width="2000" height="1333" src="${A}" style="height: auto; object-fit: contain;" alt="a > b">`
   );
+});
+
+test('portrait element images gain --img-ratio; landscape and square do not', () => {
+  const square = `${CDN}/2026/07/square.webp`;
+  const map = { ...dimensions, [square]: [1200, 1200] };
+  const portrait = img(B);
+  const landscape = img(A);
+  const even = img(square);
+  run(root(p(portrait), p(landscape), p(even)), { map });
+  assert.equal(portrait.properties.style, '--img-ratio: 0.75');
+  assert.equal(landscape.properties.style, undefined);
+  assert.equal(even.properties.style, undefined);
+  const tree = root(p(img(B)));
+  run(tree);
+  assert.equal(
+    toHtml(tree),
+    `<p><img src="${B}" alt="" width="1500" height="2000" style="--img-ratio: 0.75"></p>`
+  );
+});
+
+test('--img-ratio appends to an existing style without duplicating it', () => {
+  const auto = img(B, { style: 'height: auto;' });
+  const bare = img(B, { style: 'height: auto' });
+  const already = img(B, { style: 'height: auto; --img-ratio: 0.5' });
+  run(root(auto, bare, already));
+  assert.equal(auto.properties.style, 'height: auto; --img-ratio: 0.75');
+  assert.equal(bare.properties.style, 'height: auto; --img-ratio: 0.75');
+  assert.equal(already.properties.style, 'height: auto; --img-ratio: 0.5');
+
+  const cases = [
+    [`<img src="${B}">`, `<img width="1500" height="2000" style="--img-ratio: 0.75" src="${B}">`],
+    [
+      `<img src="${B}" style="height: auto;" loading="lazy" />`,
+      `<img width="1500" height="2000" src="${B}" style="height: auto; --img-ratio: 0.75" loading="lazy" />`,
+    ],
+    [
+      `<img src="${B}" style='height: auto; object-fit: contain'>`,
+      `<img width="1500" height="2000" src="${B}" style="height: auto; object-fit: contain; --img-ratio: 0.75">`,
+    ],
+    [
+      `<img src="${B}" style="--img-ratio: 0.6;">`,
+      `<img width="1500" height="2000" src="${B}" style="--img-ratio: 0.6;">`,
+    ],
+    [
+      `<img src="${A}" style="height: auto;">`,
+      `<img width="2000" height="1333" src="${A}" style="height: auto;">`,
+    ],
+  ];
+  for (const [input, expected] of cases) {
+    const node = raw(input);
+    run(root(node));
+    assert.equal(node.value, expected);
+  }
+});
+
+test('images the plugin skips get no --img-ratio', () => {
+  const sizedEl = img(B, { width: 300 });
+  const styledEl = img(B, { style: 'width: 50%' });
+  const missingEl = img(MISSING);
+  run(root(p(sizedEl), p(styledEl), p(missingEl)));
+  assert.equal(sizedEl.properties.style, undefined);
+  assert.equal(styledEl.properties.style, 'width: 50%');
+  assert.equal(missingEl.properties.style, undefined);
+  for (const tag of [`<img src="${B}" height="10">`, `<img src="${B}" style="height: 40px">`]) {
+    const node = raw(tag);
+    run(root(node));
+    assert.equal(node.value, tag);
+  }
+});
+
+test('--img-ratio is width / height rounded to 4 decimals', () => {
+  const odd = `${CDN}/2026/07/odd.webp`;
+  const third = `${CDN}/2026/07/third.webp`;
+  const map = { [odd]: [2000, 2667], [third]: [1000, 3000] };
+  const a = img(odd);
+  const b = img(third);
+  run(root(p(a), p(b)), { map });
+  assert.equal(a.properties.style, '--img-ratio: 0.7499');
+  assert.equal(b.properties.style, '--img-ratio: 0.3333');
 });
 
 test('attribute names that only contain width do not count as a width', () => {

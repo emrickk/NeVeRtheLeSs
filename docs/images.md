@@ -49,6 +49,10 @@ does not jump while images load. The sizes come from
 committed; the build never contacts the CDN. `npm run images` adds an entry
 for every image it uploads, so commit that file together with the post
 (with `npm run ship`, pass `--include src/data/image-dimensions.json`).
+Portrait images also get an inline `--img-ratio` (width divided by height)
+from `scripts/rehype/image-dimensions.mjs`. Above 600 px, `src/styles/prose.css`
+uses it to cap a single tall photo at about the screen height through
+`max-width`, so the box is still reserved before the file loads.
 
 - `npm run images:dimensions -- --check` lists referenced images missing
   from the map (no network).

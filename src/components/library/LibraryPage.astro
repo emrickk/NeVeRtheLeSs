@@ -11,6 +11,7 @@ import games from '../../data/library/games.json';
 import books from '../../data/library/books.json';
 import modelCars from '../../data/library/model-cars.json';
 import posterVariants from '../../data/library/poster-variants.json';
+import { carAnchorId, carImage } from '../../utils/model-cars';
 import { withBase } from '../../utils/paths';
 import { groupTvSeasons } from '../../utils/tv-seasons';
 import {
@@ -97,28 +98,6 @@ const loadingHint = () => {
     : { loading: 'eager' as const };
 };
 
-// Card widths in the model-car grid: 2 columns up to 900px (16px or 24px page
-// gutters, 20px gap), then 3 columns inside the 1080px page (24px gutters, 20px gaps).
-const CAR_IMAGE_SIZES =
-  '(max-width: 600px) calc(50vw - 26px), (max-width: 900px) calc(50vw - 34px), (max-width: 1080px) calc(33.33vw - 30px), 331px';
-type CarVariants = {
-  source: string;
-  images: { width: number; height: number; url: string }[];
-};
-const carImage = (car: { displayImage?: string; displayImageVariants?: CarVariants }) => {
-  const variants =
-    car.displayImageVariants?.source === car.displayImage ? car.displayImageVariants : undefined;
-  if (!car.displayImage) return null;
-  if (!variants) return { src: car.displayImage, width: 1200, height: 800 };
-  const largest = variants.images[variants.images.length - 1];
-  return {
-    src: largest.url,
-    srcset: variants.images.map((image) => `${image.url} ${image.width}w`).join(', '),
-    sizes: CAR_IMAGE_SIZES,
-    width: largest.width,
-    height: largest.height,
-  };
-};
 
 // Cover thumbnails live on R2; scripts/library/build-snapshot.mjs uploads them.
 const CDN = 'https://cdn.theneverless.com/library';
@@ -487,7 +466,12 @@ const gameRows = games as Row[];
                   const ImageTag = car.ownershipPost ? 'a' : 'div';
                   const image = carImage(car);
                   return (
-                    <article class="model-car" data-car-id={car.id} data-car-scale={car.scale}>
+                    <article
+                      class="model-car"
+                      id={overview ? undefined : carAnchorId(car.id)}
+                      data-car-id={car.id}
+                      data-car-scale={car.scale}
+                    >
                       <ImageTag
                         class:list={[
                           'car-image',
@@ -524,7 +508,18 @@ const gameRows = games as Row[];
                         <span>{car.brand}</span>
                         <b>{car.scale}</b>
                       </div>
-                      <h4>{car.title}</h4>
+                      <h4>
+                        {car.ownershipPost ? (
+                          <a class="car-post-link" href={withBase(car.ownershipPost)}>
+                            {/* One line, no whitespace: the word joiner keeps the
+                                arrow on the title's last line and only the title
+                                text takes the hover underline. */}
+                            <span class="car-post-title">{car.title}</span>{'\u2060'}<span class="car-post-arrow" aria-hidden="true">↗</span><span class="sr-only"><LangText text={{ zh: '，阅读关于这台车的文章', en: ', read the post about this car' }} /></span>
+                          </a>
+                        ) : (
+                          car.title
+                        )}
+                      </h4>
                     </article>
                   );
                 })}

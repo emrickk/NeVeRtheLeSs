@@ -199,6 +199,116 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ── Garage link (posts about a model car) ── */
+.post-garage {
+  display: grid;
+  gap: var(--space-4);
+  max-width: var(--max-width-content);
+  margin-top: var(--space-12);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--separator);
+}
+
+.post-garage-car {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.post-garage-thumb {
+  position: relative;
+  flex: 0 0 auto;
+  width: 120px;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--car-photo-background, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--label-primary) 9%, transparent);
+}
+
+.post-garage-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.post-garage-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.post-garage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--text-caption-1);
+  font-weight: var(--weight-accent-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--label-tertiary);
+}
+
+.post-garage-title {
+  margin: 0;
+  font-size: var(--text-callout);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--label-primary);
+}
+
+.post-garage-link {
+  align-self: flex-start;
+  font-size: var(--text-footnote);
+  font-weight: var(--weight-accent-label);
+  color: var(--color-blue);
+  text-decoration: none;
+}
+
+.post-garage-label {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--duration-fast) var(--ease-out);
+}
+
+.post-garage-arrow {
+  display: inline-block;
+  margin-left: var(--space-1);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  transform: translateY(-0.03em);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.post-garage-link:hover {
+  opacity: 1;
+}
+
+.post-garage-link:hover .post-garage-label {
+  text-decoration-color: currentColor;
+}
+
+.post-garage-link:hover .post-garage-arrow {
+  transform: translate(2px, calc(-0.03em - 2px));
+}
+
+/* Match the garage's dark-mode dimming of car images. */
+[data-theme='dark'] .post-garage-thumb img {
+  filter: brightness(0.86);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .post-garage-thumb img {
+    filter: brightness(0.86);
+  }
+}
+
 /* ── Related posts ──────────────────────── */
 .related-section {
   max-width: var(--max-width-content);
@@ -303,6 +413,10 @@
 
   .post-nav {
     grid-template-columns: 1fr;
+  }
+
+  .post-garage-thumb {
+    width: 96px;
   }
 
   .post-nav-older,

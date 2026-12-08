@@ -60,9 +60,10 @@ export const GALLERY_TILE_RATIO = 16 / 9;
 export const WIDE_HEADROOM = 1.25;
 
 // Inline style declarations that cannot widen an image's drawn pixels
-// beyond what the layout model assumes.
+// beyond what the layout model assumes. `--img-ratio` (added by
+// image-dimensions.mjs) only feeds a prose.css max-width cap: it narrows.
 const SAFE_STYLE_RE =
-  /^(?:(?:width|height)\s*:\s*auto|object-fit\s*:\s*(?:contain|cover)|object-position\s*:[^;]*|border(?:-[a-z-]+)?\s*:[^;]*|margin(?:-[a-z-]+)?\s*:[^;]*|display\s*:\s*block)$/i;
+  /^(?:--img-ratio\s*:\s*\d+(?:\.\d+)?|(?:width|height)\s*:\s*auto|object-fit\s*:\s*(?:contain|cover)|object-position\s*:[^;]*|border(?:-[a-z-]+)?\s*:[^;]*|margin(?:-[a-z-]+)?\s*:[^;]*|display\s*:\s*block)$/i;
 
 // Element ancestors that do not widen an image beyond the text column.
 const PLAIN_ANCESTORS = new Set([

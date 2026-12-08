@@ -148,6 +148,17 @@
   display: inline;
 }
 
+/* The cover thumbnail and the body wrapper exist for the phone layout only
+   (see the 600px query). Above it the row is the text-only grid: the body
+   wrapper drops out of layout and the lazy thumbnail is never fetched. */
+.hero-recent-thumb {
+  display: none;
+}
+
+.hero-recent-body {
+  display: contents;
+}
+
 /* ── Featured (text-led split) ────────────── */
 .featured-section {
   margin-top: var(--space-20);
@@ -465,12 +476,61 @@
     width: var(--hero-measure);
   }
 
-  .hero-recent-item {
-    grid-template-columns: minmax(0, 1fr);
+  /* Phones: each row gets a small 3:2 cover; the list takes the full width
+     so titles clear it, and the date moves under the title. */
+  .hero-recent {
+    width: 100%;
   }
 
-  .hero-recent-date {
-    display: none;
+  .hero-recent-list {
+    gap: var(--space-3);
+  }
+
+  .hero-recent-item {
+    --hero-thumb-w: 72px;
+    --hero-thumb-h: 48px;
+    --hero-thumb-gap: var(--space-3);
+
+    grid-template-columns: var(--hero-thumb-w) minmax(0, 1fr);
+    align-items: center;
+    gap: 0 var(--hero-thumb-gap);
+    padding: 0;
+  }
+
+  /* A post without a cover: no empty box, the title indents to where the
+     other rows' titles start. */
+  .hero-recent-item--text {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: calc(var(--hero-thumb-w) + var(--hero-thumb-gap));
+    min-height: var(--hero-thumb-h);
+  }
+
+  .hero-recent-thumb {
+    display: block;
+    width: var(--hero-thumb-w);
+    height: var(--hero-thumb-h);
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    outline: 1px solid color-mix(in srgb, var(--separator) 72%, transparent);
+    outline-offset: -1px;
+    background: var(--fill-tertiary);
+  }
+
+  .hero-recent-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: baseline;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  /* A long title wraps to a second line before it clips. */
+  .hero-recent-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
   }
 
   .featured-title {

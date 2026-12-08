@@ -218,6 +218,19 @@
   margin-inline: auto;
 }
 
+/* A single tall photo is capped to the screen on larger viewports, so a
+   portrait can be seen whole instead of running past the fold. The cap goes
+   through max-width (screen height times the photo's width/height ratio), so
+   the width and height attributes still reserve the box before the file
+   loads. --img-ratio is set on portrait images only, by
+   scripts/rehype/image-dimensions.mjs. Grid and gallery images size
+   themselves. */
+@media (min-width: 601px) {
+  .prose img[style*='--img-ratio']:not(.img-grid img, ul.image-gallery img) {
+    max-width: min(100%, calc(max(88vh, 30rem) * var(--img-ratio)));
+  }
+}
+
 .prose table {
   display: block;
   width: 100%;

@@ -182,6 +182,28 @@ test('author-sized images are left alone; map-added width and height are not aut
   assert.equal((html.match(/srcset=/g) ?? []).length, 1);
 });
 
+test('portraits keep their srcset next to --img-ratio; other custom properties do not count', () => {
+  const portrait = img(TALL);
+  const styled = img(WIDE, { style: 'height: auto; --img-ratio: 0.75' });
+  const other = img(WIDE2, { style: '--zoom: 2' });
+  const html = run(
+    root(
+      p(portrait),
+      p(styled, { type: 'text', value: ' caption' }),
+      p(other),
+      raw(`<img src="${TALL}" style="height: auto;">`)
+    )
+  );
+  assert.equal(portrait.properties.style, '--img-ratio: 0.75');
+  assert.equal(portrait.properties.sizes, PLAIN_SIZES);
+  assert.equal(styled.properties.sizes, PLAIN_SIZES);
+  assert.equal(other.properties.srcSet, undefined);
+  assert.match(
+    html,
+    /<img srcset="[^"]+" sizes="[^"]+" width="1500" height="2000" src="[^"]+tall\.webp" style="height: auto; --img-ratio: 0\.75">/
+  );
+});
+
 test('an image inside a link still gets srcset; one inside a table does not', () => {
   const linked = img(WIDE);
   const inTable = img(WIDE2);
@@ -326,7 +348,10 @@ test('a 3-element map entry still gives width and height', () => {
   const html = run(root(p(a), raw(`<img src="${TALL}">`)));
   assert.equal(a.properties.width, 2000);
   assert.equal(a.properties.height, 1333);
-  assert.match(html, /<img srcset="[^"]*" sizes="[^"]*" width="1500" height="2000" src=/);
+  assert.match(
+    html,
+    /<img srcset="[^"]*" sizes="[^"]*" width="1500" height="2000" style="--img-ratio: 0.75" src=/
+  );
 });
 
 test('srcset and sizes survive protected-post encryption', () => {
