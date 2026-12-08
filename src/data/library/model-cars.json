@@ -2252,7 +2252,6 @@
     "imageSourceType": "ai-generated",
     "imageStatus": "available",
     "verifiedOn": "2026-10-19",
-    "ownershipPost": "/posts/cmc-ferrari-250-lm/",
     "displayImage": "https://cdn.theneverless.com/library/model-cars/cmc-m-263-ai-redraw-f75b89d6bab5.png",
     "displayImageVariants": {
       "source": "https://cdn.theneverless.com/library/model-cars/cmc-m-263-ai-redraw-f75b89d6bab5.png",
@@ -2273,7 +2272,7 @@
         }
       ]
     },
-    "ownershipPost": null,
+    "ownershipPost": "/posts/cmc-ferrari-250-lm/",
     "imageCredit": "AI illustration generated with OpenAI image_gen, based on the cited exact product reference",
     "imageTreatment": "Single three-quarter miniature illustration on a white seamless background with a soft contact shadow. Complete car and selected panel configuration preserved. Generated illustration, not an original photograph.",
     "sourceFilename": null,
