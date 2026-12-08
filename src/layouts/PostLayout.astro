@@ -105,6 +105,7 @@ const jsonLd = serializeScriptJson({
   locale={ogLocaleFor(origLang)}
   robots={draft ? 'noindex' : undefined}
   bodyClass="post-page"
+  comments
 >
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={jsonLd} />

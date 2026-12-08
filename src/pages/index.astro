@@ -49,7 +49,7 @@ const heroPosts = [...pinnedHeroPosts, ...fallbackHeroPosts].slice(0, 2);
 const heroDateFormatter = new Intl.DateTimeFormat(DATE_LOCALE, {
   year: 'numeric',
   month: 'short',
-  day: '2-digit',
+  day: 'numeric',
   timeZone: 'UTC',
 });
 const heroDateFormatterEn = new Intl.DateTimeFormat('en-US', {
@@ -239,7 +239,7 @@ const libraryShelf = [...shelfPick(groupTvSeasons(movies), 'movies', 6), ...shel
                     <Image
                       src={post.data.heroImage}
                       alt={post.data.title}
-                      class="featured-thumb"
+                      class={index === 0 ? 'featured-thumb featured-thumb--lcp' : 'featured-thumb'}
                       widths={[400, 720, 960, 1280, 1600]}
                       sizes={featuredThumbSizes(post.data.heroImage)}
                       quality={88}

@@ -82,6 +82,21 @@ const counts: Record<string, number | null> = {
 };
 const current = LIBRARY_SECTIONS.find((section) => section.id === view);
 
+// The first row of card images is above the fold on every library page, so
+// the first six images in document order load eagerly and the first three
+// also get high fetch priority; every later image stays lazy. Astro renders
+// the template in order, so a counter is enough.
+const FIRST_ROW_IMAGES = 6;
+const HIGH_PRIORITY_IMAGES = 3;
+let renderedImages = 0;
+const loadingHint = () => {
+  const position = renderedImages++;
+  if (position >= FIRST_ROW_IMAGES) return { loading: 'lazy' as const };
+  return position < HIGH_PRIORITY_IMAGES
+    ? { loading: 'eager' as const, fetchpriority: 'high' as const }
+    : { loading: 'eager' as const };
+};
+
 // Card widths in the model-car grid: 2 columns up to 900px (16px or 24px page
 // gutters, 20px gap), then 3 columns inside the 1080px page (24px gutters, 20px gaps).
 const CAR_IMAGE_SIZES =
@@ -241,7 +256,7 @@ const gameRows = games as Row[];
                     <img
                       {...poster(`${CDN}/movies/${d.cv}`)}
                       alt={d.t}
-                      loading="lazy"
+                      {...loadingHint()}
                       decoding="async"
                       width="400"
                       height="600"
@@ -342,7 +357,7 @@ const gameRows = games as Row[];
                       <img
                         {...poster(book.image)}
                         alt={book.t}
-                        loading="lazy"
+                        {...loadingHint()}
                         decoding="async"
                         width="400"
                         height="600"
@@ -399,7 +414,7 @@ const gameRows = games as Row[];
                     <img
                       {...poster(`${CDN}/games/${d.cv}`)}
                       alt={d.t}
-                      loading="lazy"
+                      {...loadingHint()}
                       decoding="async"
                       width="400"
                       height="600"
@@ -498,7 +513,7 @@ const gameRows = games as Row[];
                             srcset={image.srcset}
                             sizes={image.sizes}
                             alt={`${car.brand} ${car.title}, ${car.scale}, ${car.imageSourceType === 'ai-generated' ? 'AI-generated model illustration' : 'product image'}`}
-                            loading="lazy"
+                            {...loadingHint()}
                             decoding="async"
                             width={image.width}
                             height={image.height}

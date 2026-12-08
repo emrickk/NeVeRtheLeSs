@@ -523,10 +523,6 @@ a.btn {
   opacity: 0.4;
 }
 
-[data-lucide] {
-  stroke-width: 1.6;
-}
-
 .form-label {
   display: block;
   margin-bottom: 6px;
@@ -857,16 +853,6 @@ svg {
 
 #widget > svg {
   width: 100%;
-}
-
-/* Model-authored chart rules can otherwise stretch icons after these styles load. */
-svg.lucide {
-  display: block;
-  width: 16px !important;
-  height: 16px !important;
-  flex: none;
-  margin: 0 !important;
-  stroke-width: 1.6;
 }
 
 .text-warning,
@@ -1730,21 +1716,6 @@ html>body{padding:0}html{scrollbar-width:none}html::-webkit-scrollbar{display:no
   document.addEventListener("keydown", handleKeyDown);
   document.addEventListener("contextmenu", handleContextMenu);
   window.addEventListener("pagehide", destroy, { once: true });
-})();
-</script>
-<script id="codex-visualization-lucide" async src="https://unpkg.com/lucide@1.17.0/dist/umd/lucide.js"></script>
-<script>
-(() => {
-  const initialize = () => {
-    globalThis.lucide?.createIcons({ attrs: { width: 16, height: 16 } });
-  };
-  if (globalThis.lucide != null) {
-    initialize();
-    return;
-  }
-  document
-    .getElementById("codex-visualization-lucide")
-    ?.addEventListener("load", initialize, { once: true });
 })();
 </script>
 <script>

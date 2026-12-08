@@ -15,7 +15,7 @@ const { date, class: className } = Astro.props;
 const zhDate = date.toLocaleDateString(DATE_LOCALE, {
   year: 'numeric',
   month: 'short',
-  day: '2-digit',
+  day: 'numeric',
   timeZone: 'UTC',
 });
 const enDate = date.toLocaleDateString('en-US', {

@@ -11,6 +11,7 @@ import rehypeSlug from 'rehype-slug';
 import { loadEnv } from 'vite';
 import rehypeImageDimensions from './scripts/rehype/image-dimensions.mjs';
 import rehypeImageGallery from './scripts/rehype/image-gallery.mjs';
+import rehypeImageLoading from './scripts/rehype/image-loading.mjs';
 import rehypeProtectedContent from './scripts/rehype/protected-content.mjs';
 import { loadDimensions } from './scripts/images/dimensions.mjs';
 import postEditor from './scripts/post-editor/integration.mjs';
@@ -75,6 +76,8 @@ export default defineConfig({
         // rendered Markdown.
         [rehypeImageDimensions, { dimensions: loadDimensions() }],
         rehypeImageGallery,
+        // First post image eager with high fetch priority, the rest lazy.
+        rehypeImageLoading,
         // Keep last: encrypts the fully processed tree of protected posts.
         [rehypeProtectedContent, { password: postPassword }],
       ],

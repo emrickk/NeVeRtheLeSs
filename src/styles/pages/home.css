@@ -302,7 +302,9 @@
     transform var(--duration-slow) var(--ease-out);
 }
 
-.featured-thumb.is-image-pending {
+/* The first featured image is the page's LCP element: it paints as soon as it
+   decodes instead of starting hidden and fading in after the script runs. */
+.featured-thumb:not(.featured-thumb--lcp).is-image-pending {
   opacity: 0;
 }
 

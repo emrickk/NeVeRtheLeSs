@@ -20,6 +20,7 @@ let giscusMeasuredRevealTimer: number | null = null;
 let giscusThemeSyncFrame = 0;
 let giscusThemeWatchdogTimer: number | null = null;
 let themeSyncEventsMounted = false;
+let langObserver: MutationObserver | null = null;
 
 const safeGetItem = (key: string): string | null => {
   try {
@@ -40,6 +41,12 @@ const isDarkTheme = (): boolean => {
 
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
 };
+
+// giscus follows the reader's language choice: data-lang on <html>, set early
+// by the language script in BaseHead from ?lang=, the stored toggle choice,
+// or the English default, and updated by the language toggle.
+const currentGiscusLang = (): string =>
+  document.documentElement.getAttribute('data-lang') === 'zh' ? 'zh-CN' : 'en';
 
 const getGiscusThemeVariant = (container: HTMLElement): string => {
   if (container.dataset.themeMode !== 'custom') {
@@ -103,7 +110,7 @@ const createGiscusClientScript = (container: HTMLElement, theme: string): HTMLSc
   setDataAttribute(script, 'data-reactions-enabled', container.dataset.reactionsEnabled);
   setDataAttribute(script, 'data-emit-metadata', container.dataset.emitMetadata);
   setDataAttribute(script, 'data-input-position', container.dataset.inputPosition);
-  setDataAttribute(script, 'data-lang', container.dataset.lang);
+  setDataAttribute(script, 'data-lang', currentGiscusLang());
   setDataAttribute(script, 'data-loading', container.dataset.loading || 'eager');
   setDataAttribute(script, 'data-theme', theme);
 
@@ -168,6 +175,7 @@ const appendGiscusClient = async (container: HTMLElement): Promise<void> => {
   container.classList.remove('is-ready', 'is-resized');
   container.classList.add('is-loading');
   container.dataset.giscusAppliedTheme = themeVariant;
+  container.dataset.giscusAppliedLang = currentGiscusLang();
   container.innerHTML = '';
 
   container.appendChild(createGiscusClientScript(container, theme));
@@ -190,6 +198,7 @@ const reloadLocalCustomGiscusTheme = async (
   const url = new URL(iframe.src);
 
   url.searchParams.set('theme', theme);
+  url.searchParams.set('lang', currentGiscusLang());
   iframe.style.height = `${Math.ceil(iframeHeight + GISCUS_CUSTOM_THEME_HEIGHT_BUFFER)}px`;
   container.style.minHeight = `${Math.ceil(iframeHeight + GISCUS_CUSTOM_THEME_HEIGHT_BUFFER)}px`;
   container.dataset.giscusAppliedTheme = themeVariant;
@@ -255,6 +264,7 @@ const mountResizeMessageListener = (): void => {
         clearGiscusMeasuredReveal();
       }
       void updateGiscusTheme(container);
+      updateGiscusLang(container);
     }
     scheduleMeasuredHeight(resizeHeight);
   });
@@ -289,6 +299,22 @@ const updateGiscusTheme = async (container: HTMLElement): Promise<void> => {
       if (!giscusIframe || container.dataset.themeMode !== 'custom') return;
       giscusIframe.style.height = `${Math.ceil(resizeHeight + GISCUS_CUSTOM_THEME_HEIGHT_BUFFER)}px`;
     }, 250);
+  }
+};
+
+// A language toggle after the widget loaded switches it in place, the same
+// way the theme sync does. A toggle before the frame is ready is picked up by
+// the first resize message the frame sends.
+const updateGiscusLang = (container: HTMLElement): void => {
+  const iframe = document.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+  if (!iframe?.contentWindow) return;
+  const lang = currentGiscusLang();
+  if (container.dataset.giscusAppliedLang === lang) return;
+  try {
+    iframe.contentWindow.postMessage({ giscus: { setConfig: { lang } } }, GISCUS_ORIGIN);
+    container.dataset.giscusAppliedLang = lang;
+  } catch {
+    return;
   }
 };
 
@@ -354,6 +380,13 @@ export const mountGiscusComments = (): void => {
       themeObserver.observe(document.documentElement, {
         attributes: true,
         attributeFilter: ['data-theme'],
+      });
+
+      langObserver?.disconnect();
+      langObserver = new MutationObserver(() => updateGiscusLang(container));
+      langObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-lang'],
       });
     };
 

@@ -29,6 +29,8 @@ interface Props {
   alternates?: PageAlternates;
   locale?: string;
   bodyClass?: string;
+  /** The page renders the giscus comments (preconnects to giscus and GitHub). */
+  comments?: boolean;
 }
 
 const {
@@ -47,6 +49,7 @@ const {
   alternates,
   locale,
   bodyClass,
+  comments = false,
 } = Astro.props;
 const htmlLang = htmlLangFor(lang);
 ---
@@ -72,6 +75,7 @@ const htmlLang = htmlLangFor(lang);
       pageUrl={pageUrl}
       locale={locale}
       alternates={alternates}
+      comments={comments}
     />
     <slot name="head" />
   </head>

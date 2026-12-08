@@ -50,6 +50,42 @@ const slot1Sizes = (img: ImageMetadata) => {
   const mobile = Math.round(352 * Math.max(0.9, aspect));
   return `(max-width: 600px) ${mobile}px, ${desktop}px`;
 };
+// Slots 2 and 3 crop the same way, so each breakpoint reports the larger of
+// the box width and the box height times the source aspect. The boxes are
+// the measured CSS sizes at the top of each range (heights per slot):
+//   up to 339px  one column, 307x176
+//   340-450px    side column of the phone grid, 181x149
+//   451-600px    side column of the phone grid, 247x173
+//   home 601-900px    side column, 298 wide, 248 (slot 2) or 276 (slot 3) tall
+//   home 901px+       275 wide, 260 or 300 tall
+//   related 601-720px one column, 100vw - 48px wide, 216 tall
+//   related 721-1100px side column, 299 wide, 232 or 260 tall
+//   related 1101px+   276 wide, 232 or 260 tall
+// Reporting 45vw here made desktop fetch a 1280+ px file for a 275 px card.
+const sideSizes = (img: ImageMetadata, slot: number, gridVariant: 'home' | 'related') => {
+  const aspect = img.width / img.height;
+  const cover = (width: number, height: number) =>
+    `${Math.ceil(Math.max(width, height * aspect))}px`;
+  const tall = slot === 3;
+  const phone = [
+    `(max-width: 339px) ${cover(307, 176)}`,
+    `(max-width: 450px) ${cover(181, 149)}`,
+    `(max-width: 600px) ${cover(247, 173)}`,
+  ];
+  if (gridVariant === 'home') {
+    return [
+      ...phone,
+      `(max-width: 900px) ${cover(298, tall ? 276 : 248)}`,
+      cover(275, tall ? 300 : 260),
+    ].join(', ');
+  }
+  return [
+    ...phone,
+    `(max-width: 720px) ${216 * aspect > 553 ? cover(0, 216) : 'calc(100vw - 48px)'}`,
+    `(max-width: 1100px) ${cover(299, tall ? 260 : 232)}`,
+    cover(276, tall ? 260 : 232),
+  ].join(', ');
+};
 ---
 
 <div class:list={['featured-post-grid', `featured-post-grid--${variant}`]}>
@@ -88,7 +124,7 @@ const slot1Sizes = (img: ImageMetadata) => {
                 }
                 sizes={
                   index > 0
-                    ? '(max-width: 339px) calc(100vw - 32px), (max-width: 600px) calc((100vw - 44px) / 2), (max-width: 900px) 32rem, 45vw'
+                    ? sideSizes(post.data.heroImage, index + 1, variant)
                     : slot1Sizes(post.data.heroImage)
                 }
                 quality={88}
