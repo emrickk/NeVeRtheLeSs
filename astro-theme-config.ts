@@ -29,7 +29,7 @@ const config = {
     descriptionEn: 'Some outcomes here: often random, sometimes chaotic, rarely ready.',
     author: 'NeVeRtheLeSs',
     /** Optional absolute or root-relative image URL for homepage/about social previews. */
-    defaultOgImage: '/og.png',
+    defaultOgImage: '/og-neverless.png',
   },
 
   // The logo already links to `/`. Add items here if you want visible header links.
