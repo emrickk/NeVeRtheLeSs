@@ -1,0 +1,118 @@
+/* Before/after photo comparison in posts (BeforeAfterSlider.astro).
+   Usage: <div class="ba-slider"> <img before> <img after> </div>
+   The photos keep the post image look from prose.css (radius, hairline
+   border, placeholder fill, the portrait cap above 601px). */
+
+/* Spaced like .img-grid, inside a language body as well as directly in
+   .prose. */
+.prose .ba-slider {
+  margin: var(--space-6) auto;
+}
+
+/* No scripting: both photos, one above the other. */
+.prose .ba-slider > img + img {
+  margin-block-start: var(--space-3);
+}
+
+@media (scripting: enabled) {
+  /* The before photo lays out like any post photo (its width and height
+     attributes reserve the box before the file loads); the after photo
+     sits on it at the same size, clipped to the right of the handle. */
+  .prose .ba-slider {
+    --ba-pos: 50%;
+
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* A portrait pair gets the single-photo cap from prose.css on the box
+     too (--ba-ratio is the photos' width/height, set by the script), so the
+     handle spans the photo and not the empty column beside it. */
+  @media (min-width: 601px) {
+    .prose .ba-slider[style*='--ba-ratio'] {
+      max-width: min(100%, calc(max(88vh, 30rem) * var(--ba-ratio)));
+    }
+  }
+
+  .prose .ba-slider > img {
+    -webkit-user-drag: none;
+  }
+
+  .prose .ba-slider > img + img {
+    position: absolute;
+    inset: 0 0 auto;
+    margin: 0 auto;
+    clip-path: inset(0 0 0 var(--ba-pos));
+  }
+}
+
+/* The handle: a thin line with a small round knob, over the photo. */
+.prose .ba-handle {
+  position: absolute;
+  inset-block: 0;
+  left: var(--ba-pos);
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.35);
+  outline: none;
+}
+
+.prose .ba-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.18);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  transform: translate(-50%, -50%);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.prose .ba-slider:hover .ba-knob,
+.prose .ba-slider.is-dragging .ba-knob {
+  background: rgba(0, 0, 0, 0.32);
+}
+
+.prose .ba-handle:focus-visible .ba-knob {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+/* Corner labels: small and quiet, out of the way of the handle. */
+.prose .ba-label {
+  position: absolute;
+  top: var(--space-2);
+  padding: 0.125rem 0.4rem;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.36);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: var(--text-caption-2);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.prose .ba-label-before {
+  left: var(--space-2);
+}
+
+.prose .ba-label-after {
+  right: var(--space-2);
+}
+
+.prose .ba-label.is-covered {
+  opacity: 0;
+}

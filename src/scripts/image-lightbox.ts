@@ -82,7 +82,8 @@ export function mountImageLightbox() {
 
   const bindProseImages = () => {
     document.querySelectorAll<HTMLImageElement>('.prose img').forEach((img) => {
-      if (img.closest('a') || img.dataset.lightboxBound === 'true') return;
+      // Before/after slider photos are dragged, not zoomed (BeforeAfterSlider).
+      if (img.closest('a, .ba-slider') || img.dataset.lightboxBound === 'true') return;
       img.dataset.lightboxBound = 'true';
       img.classList.add('is-zoomable');
       img.setAttribute('tabindex', '0');

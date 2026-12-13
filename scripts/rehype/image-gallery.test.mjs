@@ -136,3 +136,31 @@ test('nested containers are transformed (run inside blockquote)', () => {
   run(root(quote));
   assert.deepEqual(quote.children.map((c) => c.tagName), ['ul']);
 });
+
+const raw = (value) => ({ type: 'raw', value });
+const SLIDER_HTML =
+  '<div class="ba-slider">\n  <img src="https://cdn.theneverless.com/b.webp" alt="before" />\n' +
+  '  <img src="https://cdn.theneverless.com/a.webp" alt="after" />\n</div>';
+
+test('ba-slider: a raw slider block is left as written and breaks a run', () => {
+  const block = raw(SLIDER_HTML);
+  const tree = root(p(img()), text('\n'), p(img()), text('\n'), block, text('\n'), p(img()));
+  run(tree);
+  assert.deepEqual(tags(tree), ['p', 'p', 'p']);
+  assert.ok(tree.children.includes(block));
+  assert.equal(block.value, SLIDER_HTML);
+});
+
+test('ba-slider: the element form is never regrouped inside', () => {
+  const slider = el('div', { className: ['ba-slider'] }, [p(img('a')), p(img('b')), p(img('c'))]);
+  run(root(slider));
+  assert.deepEqual(slider.children.map((c) => c.tagName), ['p', 'p', 'p']);
+});
+
+test('ba-slider: an element slider between image paragraphs breaks the run', () => {
+  const slider = el('div', { className: ['ba-slider'] }, [img('b'), img('a')]);
+  const tree = root(p(img()), p(img()), slider, p(img()), p(img()));
+  run(tree);
+  assert.deepEqual(tags(tree), ['p', 'p', 'div', 'p', 'p']);
+  assert.deepEqual(slider.children.map((c) => c.tagName), ['img', 'img']);
+});

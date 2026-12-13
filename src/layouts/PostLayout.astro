@@ -4,6 +4,7 @@ import '../styles/layouts/post.css';
 import type { CollectionEntry } from 'astro:content';
 import { Image } from 'astro:assets';
 import ArchivedComments from '../components/ArchivedComments.astro';
+import BeforeAfterSlider from '../components/BeforeAfterSlider.astro';
 import Comments from '../components/Comments.astro';
 import FeaturedPostGrid from '../components/FeaturedPostGrid.astro';
 import FormattedDate from '../components/FormattedDate.astro';
@@ -310,6 +311,7 @@ const jsonLd = serializeScriptJson({
     <Comments />
   </main>
   <ImageLightbox />
+  <BeforeAfterSlider />
 
   <script>
     import { mountReadingRailLoader } from '../scripts/reading-rail-loader';

@@ -292,6 +292,53 @@ test('img-grid with extra classes, extra content or Markdown images between raw 
   assert.equal((out.match(/srcset=/g) ?? []).length, 1); // only the trailing plain image
 });
 
+const slider = (before, after, attrs = '') =>
+  raw(
+    `<div class="ba-slider"${attrs}>\n  <img src="${before}" alt="before" loading="lazy" />\n` +
+      `  <img src="${after}" alt="after" loading="lazy" />\n</div>`
+  );
+
+test('ba-slider: both photos get the plain bound, with width, height and --img-ratio', () => {
+  const html = run(root(slider(TALL, TALL), slider(WIDE, WIDE2)));
+  assert.deepEqual(sizesOf(html), [PLAIN_SIZES, PLAIN_SIZES, PLAIN_SIZES, PLAIN_SIZES]);
+  const tags = html.match(/<img\b[^>]*>/g);
+  assert.equal(tags.length, 4);
+  for (const tag of tags.slice(0, 2)) {
+    assert.match(tag, /width="1500" height="2000"/);
+    assert.match(tag, /style="--img-ratio: 0\.75"/);
+    assert.match(tag, /srcset="[^"]*w800\/2026\/12\/tall\.webp 800w/);
+  }
+  for (const tag of tags.slice(2)) {
+    assert.match(tag, /width="2000" height="1333"/);
+    assert.doesNotMatch(tag, /--img-ratio/);
+  }
+  // The wrapper is kept as written, with the label attributes.
+  assert.ok(html.startsWith('<div class="ba-slider">\n  <img '));
+});
+
+test('ba-slider: label attributes are fine; extra classes or an inline style are not modelled', () => {
+  const html = run(
+    root(
+      slider(WIDE, WIDE2, ' data-before="2024 edit" data-after-zh="之后"'),
+      slider(WIDE, WIDE2, ' style="width: 150%"'),
+      raw(`<div class="ba-slider wide">\n<img src="${WIDE}">\n<img src="${WIDE2}">\n</div>`)
+    )
+  );
+  assert.deepEqual(sizesOf(html), [PLAIN_SIZES, PLAIN_SIZES]);
+});
+
+test('ba-slider: the element form is a plain wrapper too', () => {
+  const before = img(TALL);
+  const after = img(TALL);
+  run(root(el('div', { className: ['ba-slider'] }, [before, after])));
+  assert.equal(before.properties.sizes, PLAIN_SIZES);
+  assert.equal(after.properties.sizes, PLAIN_SIZES);
+  assert.equal(after.properties.style, '--img-ratio: 0.75');
+  const styled = img(WIDE);
+  run(root(el('div', { className: ['ba-slider'], style: 'width: 150%' }, [styled, img(WIDE2)])));
+  assert.equal(styled.properties.srcSet, undefined);
+});
+
 test('a post with its own <style> block gets no srcset anywhere', () => {
   const a = img(WIDE);
   run(root(p(a), raw('<style>.prose img { width: 200% }</style>')));

@@ -5,11 +5,16 @@
 //         by a <ul class="image-gallery"> with one <li><img></li> per image.
 // Linked images (<a><img></a>) never qualify: the lightbox skips them, so a
 // cropped tile would navigate away instead of zooming.
+// A before/after slider (<div class="ba-slider">) is left whole: its images
+// are never regrouped, and the slider breaks any run around it. Written as
+// raw HTML in Markdown it is a raw node, which no rule reads; the element
+// form (MDX, or a parsed tree) is skipped explicitly.
 // Spec: docs/superpowers/specs/2026-07-14-image-gallery-design.md
 
 const GALLERY_CLASS = 'image-gallery';
 const MIN_LIST_IMAGES = 2;
 const MIN_PARAGRAPH_RUN = 3;
+const SLIDER_CLASS = 'ba-slider';
 
 function isWhitespaceText(node) {
   return node.type === 'text' && node.value.trim() === '';
@@ -49,6 +54,12 @@ function isBareImageParagraph(node) {
     node.tagName === 'p' &&
     onlyElementChild(node)?.tagName === 'img'
   );
+}
+
+function hasClass(node, name) {
+  const value = node.properties?.className;
+  if (Array.isArray(value)) return value.includes(name);
+  return typeof value === 'string' && value.split(/\s+/).includes(name);
 }
 
 function addGalleryClass(node) {
@@ -112,6 +123,7 @@ function transform(parent) {
   // Rule A on lists, recursion everywhere else.
   for (const child of parent.children) {
     if (child.type !== 'element') continue;
+    if (hasClass(child, SLIDER_CLASS)) continue;
     if (child.tagName === 'ul' && qualifiesAsListGallery(child)) {
       addGalleryClass(child);
     } else {

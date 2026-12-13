@@ -1,0 +1,13 @@
+---
+import '../styles/components/before-after-slider.css';
+// Turns every <div class="ba-slider"> (two <img>: before, after) inside
+// .prose into a drag-to-compare photo. Used from PostLayout.astro via
+// <BeforeAfterSlider />, next to the lightbox, which skips these photos.
+---
+
+<script>
+  import { onReady } from '../scripts/mount';
+  import { mountBeforeAfterSliders } from '../scripts/before-after-slider';
+
+  onReady(mountBeforeAfterSliders);
+</script>
