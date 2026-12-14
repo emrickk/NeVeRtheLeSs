@@ -1,0 +1,147 @@
+/* Several versions of one photo, flicked in place (BeforeAfterVersions.astro).
+   Usage: <div class="ba-versions"> <img> <img> <img> ... </div>
+   The script moves the photos into .ba-versions-frame and adds the buttons
+   and the note below it. The photos keep the post image look from
+   prose.css (radius, hairline border, placeholder fill, the portrait cap
+   above 601px). */
+
+/* Spaced like .ba-slider, inside a language body as well as directly in
+   .prose. */
+.prose .ba-versions {
+  margin: var(--space-6) auto;
+}
+
+/* No scripting: every photo, one above the other. */
+.prose .ba-versions > img + img {
+  margin-block-start: var(--space-3);
+}
+
+/* Scripting, before the script has run: only the first photo, so the page
+   does not jump from a stack of photos to one frame. */
+@media (scripting: enabled) {
+  .prose .ba-versions:not([data-ba-ready]) > img + img {
+    display: none;
+  }
+}
+
+/* The first photo lays out like any post photo (its width and height
+   attributes reserve the box before the file loads); every other version
+   sits on it at the same size, cropped to it if its shape differs. Only the
+   active one shows, switched at once so the eye sees the change. */
+.prose .ba-versions-frame {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A portrait first photo gets the single-photo cap from prose.css on the
+   frame too (--ba-ratio is its width/height, set by the script). */
+@media (min-width: 601px) {
+  .prose .ba-versions-frame[style*='--ba-ratio'] {
+    max-width: min(100%, calc(max(88vh, 30rem) * var(--ba-ratio)));
+  }
+}
+
+.prose .ba-versions .ba-versions-frame > img {
+  opacity: 0;
+  -webkit-user-drag: none;
+}
+
+/* Beats the prose.css portrait cap, which would narrow a version inside
+   the frame. */
+.prose .ba-versions .ba-versions-frame > img:not(:first-child) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+}
+
+.prose .ba-versions .ba-versions-frame > img.is-active {
+  opacity: 1;
+}
+
+.prose .ba-versions-frame:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+/* "2 / 5" in the corner: small and quiet, like the slider labels. */
+.prose .ba-versions-count {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  padding: 0.125rem 0.4rem;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.36);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: var(--text-caption-2);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+/* One button per version, wrapping on narrow screens. */
+.prose .ba-versions-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.prose .ba-versions-button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--separator);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--label-secondary);
+  font: inherit;
+  font-size: var(--text-footnote);
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.prose .ba-versions-button:hover {
+  background: var(--fill-tertiary);
+  color: var(--label-primary);
+}
+
+.prose .ba-versions-button[aria-pressed='true'] {
+  border-color: var(--label-primary);
+  background: var(--label-primary);
+  color: var(--bg-primary);
+  font-weight: var(--weight-medium);
+}
+
+.prose .ba-versions-button:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+/* The active version's note, two lines reserved so the page does not jump
+   between a short note and a long one. */
+.prose .ba-versions-note {
+  min-height: calc(2 * 1.5em);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-footnote);
+  line-height: 1.5;
+  color: var(--prose-soft);
+  text-align: center;
+}

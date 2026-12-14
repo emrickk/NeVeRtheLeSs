@@ -339,6 +339,61 @@ test('ba-slider: the element form is a plain wrapper too', () => {
   assert.equal(styled.properties.srcSet, undefined);
 });
 
+const versions = (srcs, attrs = '') =>
+  raw(
+    `<div class="ba-versions"${attrs}>\n` +
+      srcs
+        .map(
+          (src, i) =>
+            `  <img src="${src}" alt="v${i}" data-label="V${i}" data-label-zh="版${i}" ` +
+            `data-note="note ${i}" data-note-zh="说明 ${i}" loading="lazy" />\n`
+        )
+        .join('') +
+      '</div>'
+  );
+
+test('ba-versions: every photo gets the plain bound, with width, height and --img-ratio', () => {
+  const html = run(root(versions([TALL, TALL, TALL]), versions([WIDE, WIDE2, WIDE, WIDE2])));
+  assert.deepEqual(sizesOf(html), Array(7).fill(PLAIN_SIZES));
+  const tags = html.match(/<img\b[^>]*>/g);
+  assert.equal(tags.length, 7);
+  for (const tag of tags.slice(0, 3)) {
+    assert.match(tag, /width="1500" height="2000"/);
+    assert.match(tag, /style="--img-ratio: 0\.75"/);
+    assert.match(tag, /srcset="[^"]*w800\/2026\/12\/tall\.webp 800w/);
+  }
+  for (const tag of tags.slice(3)) {
+    assert.match(tag, /width="2000" height="1333"/);
+    assert.doesNotMatch(tag, /--img-ratio/);
+  }
+  // The wrapper and the label and note attributes are kept as written.
+  assert.ok(html.startsWith('<div class="ba-versions">\n  <img '));
+  assert.match(html, /data-label-zh="版0" data-note="note 0" data-note-zh="说明 0"/);
+});
+
+test('ba-versions: extra classes or an inline style are not modelled', () => {
+  const html = run(
+    root(
+      versions([WIDE, WIDE2, WIDE], ' style="width: 150%"'),
+      raw(`<div class="ba-versions wide">\n<img src="${WIDE}">\n<img src="${WIDE2}">\n</div>`),
+      versions([WIDE, WIDE2, WIDE])
+    )
+  );
+  assert.deepEqual(sizesOf(html), [PLAIN_SIZES, PLAIN_SIZES, PLAIN_SIZES]);
+});
+
+test('ba-versions: the element form is a plain wrapper too', () => {
+  const first = img(TALL);
+  const last = img(TALL);
+  run(root(el('div', { className: ['ba-versions'] }, [first, img(TALL), last])));
+  assert.equal(first.properties.sizes, PLAIN_SIZES);
+  assert.equal(last.properties.sizes, PLAIN_SIZES);
+  assert.equal(last.properties.style, '--img-ratio: 0.75');
+  const styled = img(WIDE);
+  run(root(el('div', { className: ['ba-versions'], style: 'width: 150%' }, [styled, img(WIDE2)])));
+  assert.equal(styled.properties.srcSet, undefined);
+});
+
 test('a post with its own <style> block gets no srcset anywhere', () => {
   const a = img(WIDE);
   run(root(p(a), raw('<style>.prose img { width: 200% }</style>')));

@@ -10,7 +10,10 @@
 // Three layout contexts, measured from the CSS (constants below):
 // - a plain image in the text column, including the two photos of a
 //   before/after slider (<div class="ba-slider">, before-after-slider.css:
-//   one box no wider than the column, portraits capped like single ones);
+//   one box no wider than the column, portraits capped like single ones)
+//   and the photos of a versions viewer (<div class="ba-versions">,
+//   before-after-versions.css: the same box, the other versions covering
+//   the first);
 // - an image directly inside <div class="img-grid"> (two columns above
 //   600 px, object-fit: cover stretches the shorter image of a row);
 // - a gallery tile in <ul class="image-gallery"> (16:9 cover tiles, the odd
@@ -25,7 +28,8 @@
 // bounded: it already has srcset or sizes; it has width or height attributes
 // other than the map's own (rehypeImageDimensions adds those) or an inline
 // style beyond a short allowlist; it sits in a container this plugin does
-// not model (tables, raw HTML wrappers other than img-grid and ba-slider,
+// not model (tables, raw HTML wrappers other than img-grid, ba-slider and
+// ba-versions,
 // MDX components);
 // its img-grid holds anything other than images, an image missing from the
 // map, or an author-sized image; or the file carries its own <style> block.
@@ -90,10 +94,10 @@ const PLAIN_ANCESTORS = new Set([
 ]);
 // Raw HTML wrappers treated the same way (all inline or narrowing).
 const RAW_PLAIN_TAGS = new Set(['p', 'a', 'em', 'strong', 'b', 'i', 'del', 's', 'span']);
-// A wrapper div with exactly this class (and no inline style) is plain too:
-// before-after-slider.css draws both photos at the box width, at most the
-// column.
-const SLIDER_CLASS = 'ba-slider';
+// A wrapper div with exactly one of these classes (and no inline style) is
+// plain too: before-after-slider.css and before-after-versions.css draw the
+// photos at the box width, at most the column.
+const PLAIN_WRAPPER_CLASSES = new Set(['ba-slider', 'ba-versions']);
 const VOID_TAGS = new Set([
   'area',
   'base',
@@ -141,10 +145,12 @@ function classList(value) {
   return typeof value === 'string' ? value.split(/\s+/).filter(Boolean) : [];
 }
 
-/** A before/after slider wrapper: exactly the class, no inline style. */
-function isSlider(classes, style) {
+/** A before/after slider or versions wrapper: exactly the class, no inline style. */
+function isPlainWrapper(classes, style) {
   return (
-    classes.length === 1 && classes[0] === SLIDER_CLASS && (style === undefined || style === null)
+    classes.length === 1 &&
+    PLAIN_WRAPPER_CLASSES.has(classes[0]) &&
+    (style === undefined || style === null)
   );
 }
 
@@ -271,7 +277,7 @@ export default function rehypeImageSrcset(options = {}) {
       if (node.type === 'root') return true;
       if (node.type !== 'element') return false;
       const classes = classList(node.properties?.className);
-      if (node.tagName === 'div') return isSlider(classes, node.properties?.style);
+      if (node.tagName === 'div') return isPlainWrapper(classes, node.properties?.style);
       if (!PLAIN_ANCESTORS.has(node.tagName)) return false;
       return !classes.includes('image-gallery');
     };
@@ -366,7 +372,7 @@ export default function rehypeImageSrcset(options = {}) {
             grid = { members: [], poisoned: false };
             grids.push(grid);
           }
-          plain = isSlider(classes, style);
+          plain = isPlainWrapper(classes, style);
         }
         rawStack.push({ name, grid, plain });
       }

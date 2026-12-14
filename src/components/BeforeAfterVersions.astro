@@ -1,0 +1,14 @@
+---
+import '../styles/components/before-after-versions.css';
+// Turns every <div class="ba-versions"> (2 to 8 <img>, versions of one
+// photo) inside .prose into one frame that flicks between them. Used from
+// PostLayout.astro via <BeforeAfterVersions />, next to the lightbox, which
+// skips these photos.
+---
+
+<script>
+  import { onReady } from '../scripts/mount';
+  import { mountBeforeAfterVersions } from '../scripts/before-after-versions';
+
+  onReady(mountBeforeAfterVersions);
+</script>

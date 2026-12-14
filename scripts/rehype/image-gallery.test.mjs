@@ -164,3 +164,37 @@ test('ba-slider: an element slider between image paragraphs breaks the run', () 
   assert.deepEqual(tags(tree), ['p', 'p', 'div', 'p', 'p']);
   assert.deepEqual(slider.children.map((c) => c.tagName), ['img', 'img']);
 });
+
+const VERSIONS_HTML =
+  '<div class="ba-versions">\n' +
+  '  <img src="https://cdn.theneverless.com/a.webp" alt="a" data-label="A" />\n' +
+  '  <img src="https://cdn.theneverless.com/b.webp" alt="b" data-label="B" />\n' +
+  '  <img src="https://cdn.theneverless.com/c.webp" alt="c" data-label="C" />\n</div>';
+
+test('ba-versions: a raw versions block is left as written and breaks a run', () => {
+  const block = raw(VERSIONS_HTML);
+  const tree = root(p(img()), text('\n'), p(img()), text('\n'), block, text('\n'), p(img()));
+  run(tree);
+  assert.deepEqual(tags(tree), ['p', 'p', 'p']);
+  assert.ok(tree.children.includes(block));
+  assert.equal(block.value, VERSIONS_HTML);
+});
+
+test('ba-versions: the element form is never regrouped inside', () => {
+  const versions = el('div', { className: ['ba-versions'] }, [
+    p(img('a')),
+    p(img('b')),
+    p(img('c')),
+    p(img('d')),
+  ]);
+  run(root(versions));
+  assert.deepEqual(versions.children.map((c) => c.tagName), ['p', 'p', 'p', 'p']);
+});
+
+test('ba-versions: an element versions block between image paragraphs breaks the run', () => {
+  const versions = el('div', { className: ['ba-versions'] }, [img('a'), img('b'), img('c')]);
+  const tree = root(p(img()), p(img()), versions, p(img()), p(img()));
+  run(tree);
+  assert.deepEqual(tags(tree), ['p', 'p', 'div', 'p', 'p']);
+  assert.deepEqual(versions.children.map((c) => c.tagName), ['img', 'img', 'img']);
+});
