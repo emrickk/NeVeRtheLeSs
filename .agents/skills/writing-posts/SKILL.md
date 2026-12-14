@@ -28,6 +28,19 @@ A request to edit one passage does not authorize polishing its neighbors. An aut
 
 Before a substantial overwrite, preserve a recoverable state through the existing [checkpoint workflow](../checkpoint/SKILL.md); do not create another backup directory.
 
+## Explain how something was worked out
+
+A post that explains a process or an analysis (how photos were re-edited, how a tool was built) keeps the voice below but changes structure. Read [the explanatory-post rulings](references/explanatory-posts.md) before drafting one.
+
+- Write about the work, not the conversation. The owner's requests are the thread; the content is what was opened, measured, tried, and withdrawn, and what it showed. Retelling his prompts in order is filler.
+- Do the analysis before writing, and show it. When the work produced measurements, the post carries them as charts and tables built from the real files, with units, and each "why" traces to one. Before-and-after photos alone are not an analysis.
+- Show the middle. Give every stage and every subject one plain name, used identically in prose, charts, and viewers, never a file number or an internal label. Compare stage by stage, not first against last.
+- Say what his choices mean. Measure what he accepted and rejected and state what that implies; disclose it as an interpretation at handoff.
+- Put the conclusion first: a short summary of the findings under the opening, headings that state each section's finding, one main line. This is the exception to keeping the topic implicit.
+- Fix length by priority, not by trimming. Decide what a reader who stops after the first screen must have, then what the main line needs. Fold supporting data into closed `<details class="fold">` blocks under the section it supports instead of deleting it or shortening sentences. Word counts are not evidence of improvement.
+- Read the built page top to bottom as a reader, on a phone, before handoff: chart text legible, no "the chart above" references, tables that fit.
+- Re-derive every causal claim from the data when restructuring. A new structure exposes claims the old one let slide.
+
 ## Voice and editorial judgment
 
 Concrete material, observation, thought, and dry humor carry the feeling. The narrator can think, hedge, make a wry aside, and talk warmly to the reader when appropriate. An emoji or playful curatorial aside is not automatically an AI tell. The older blanket ban on reaction shots, asides, and self-commentary does not apply.

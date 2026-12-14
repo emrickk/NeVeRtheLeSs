@@ -1,0 +1,1 @@
+../../../../.agents/skills/writing-posts/references/explanatory-posts.md
