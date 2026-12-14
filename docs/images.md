@@ -50,9 +50,11 @@ committed; the build never contacts the CDN. `npm run images` adds an entry
 for every image it uploads, so commit that file together with the post
 (with `npm run ship`, pass `--include src/data/image-dimensions.json`).
 Portrait images also get an inline `--img-ratio` (width divided by height)
-from `scripts/rehype/image-dimensions.mjs`. Above 600 px, `src/styles/prose.css`
-uses it to cap a single tall photo at about the screen height through
-`max-width`, so the box is still reserved before the file loads.
+from `scripts/rehype/image-dimensions.mjs`. No stylesheet reads it for plain
+photos now: the screen-height cap on single portraits was removed on
+2026-12-13, so every single photo fills the text column. For portraits,
+prefer two side by side in an `img-grid` over one alone
+(see [completion criteria](completion-criteria.md)).
 
 - `npm run images:dimensions -- --check` lists referenced images missing
   from the map (no network).
